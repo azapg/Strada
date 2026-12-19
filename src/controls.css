@@ -6,7 +6,7 @@
 @media (pointer:coarse){
   #hud:is([data-size]){
     --u:clamp(48px,min(7.6vw,15vh),82px);
-    --foot:max(13px,min(2.4vw,4.2vh));
+    --foot:max(18px,min(3vw,4.6vh));
     --safeL:max(env(safe-area-inset-left),var(--foot));
     --safeR:max(env(safe-area-inset-right),var(--foot));
     --safeB:max(calc(env(safe-area-inset-bottom) + 3px),var(--foot));
@@ -24,6 +24,28 @@
   #touch>div{display:flex;position:absolute;align-items:flex-end;bottom:var(--safeB);gap:clamp(5px,.9vw,13px);line-height:1}
   #touch .touchSteer{left:var(--safeL)}
   #touch .touchDrive{right:var(--safeR)}
+  #touch .tiltDock{display:none}
+  .steerTilt #touch .touchSteer{display:none}
+  .steerTilt #touch .touchDrive{left:var(--safeL);right:var(--safeR);pointer-events:none}
+  .steerTilt #touch .touchDrive>button{pointer-events:auto}
+  .steerTilt #touch .touchDrive button[data-hold="brake"]{order:1}
+  .steerTilt #touch .touchDrive button[data-hold="hand"]{order:2;margin-right:auto}
+  .steerTilt #touch .touchDrive button[data-hold="throttle"]{order:3}
+  .steerTilt.leftPedals #touch .touchDrive{left:var(--safeL);right:var(--safeR);flex-direction:row-reverse}
+  .steerTilt.leftPedals #touch .touchDrive button[data-hold="hand"]{margin-right:0;margin-left:auto}
+  .steerTilt #touch .tiltDock{display:flex;left:50%;transform:translateX(-50%);bottom:var(--safeB);align-items:center;justify-content:center;pointer-events:none}
+  .steerTilt #touch .tiltDock>button{pointer-events:auto}
+  #touch .tiltAction{width:auto;height:44px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;font-weight:540;letter-spacing:.04em;color:#ffdf8c;background:linear-gradient(165deg,#4b3c14eb,#171a14f5);box-shadow:inset 0 0 0 1.5px #ffd064cc,0 4px 16px #04080c99;opacity:1}
+  #touch .tiltAction svg{width:18px;height:18px;flex:none}
+  #touch .tiltBar{width:clamp(124px,28vw,210px);height:36px;border-radius:999px;position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 20%,#263036b5,#0a1016d6 75%);box-shadow:inset 0 0 0 1px #eef4f44a,0 2px 10px #04090e66;scale:1}
+  #touch .tiltBar .tiltTrack{width:76%;height:2px;background:#dce4e83d;border-radius:2px;position:relative}
+  #touch .tiltBar .tiltTrack i{position:absolute;left:50%;top:-5px;width:2px;height:12px;transform:translateX(-50%);background:#ffd87888;border-radius:2px}
+  #touch .tiltBar .tiltGrip{position:absolute;left:calc(50% + var(--tilt,0) * 38%);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#f5f7f8;background:linear-gradient(155deg,#475056f2,#1c252af8);box-shadow:inset 0 0 0 1px #f1f4ee80,0 1px 6px #04080c88;transform:translateX(-50%) rotate(var(--twist,0deg));transition:background .12s,box-shadow .12s,color .12s}
+  #touch .tiltBar .tiltGrip svg{width:17px;height:17px;stroke-width:1.85}
+  #touch .tiltBar.active .tiltGrip{background:#ffcb54;color:#1d1911;box-shadow:0 1px 6px #05090b80}
+  #hud[data-grip="peak"] #touch .tiltBar .tiltGrip{background:#ffcf54;color:#1d1911;box-shadow:0 0 0 3px #ffcf5466,0 1px 6px #05090b88}
+  #hud[data-grip="understeer"] #touch .tiltBar .tiltGrip{background:#ff664a;color:#fff;box-shadow:0 0 0 4px #ff664a88,0 1px 8px #05090b99}
+  #hud[data-grip="oversteer"] #touch .tiltBar .tiltGrip{background:#ffb03a;color:#1d1911;box-shadow:0 0 0 3px #ffb03a80,0 1px 6px #05090b88}
   #touch button{
     width:var(--u);height:var(--u);display:grid;place-items:center;position:relative;
     background:linear-gradient(168deg,#293137ba,#0a0f14cf);box-shadow:inset 0 0 0 1px #eff4f45c,0 3px 14px #06141b46;
@@ -37,9 +59,12 @@
   #touch button[data-hold="left"],#touch button[data-hold="right"]{display:none;height:calc(var(--u)*1.23);width:calc(var(--u)*1.13)}
   .steerButtons #touch button[data-hold="left"],.steerButtons #touch button[data-hold="right"]{display:grid}
   .steerButtons #touch .handSlide{display:none}
-  #touch .handSlide{width:calc(var(--u)*2.91);height:calc(var(--u)*1.23);border-radius:calc(var(--u)*.67);position:relative;
+  #touch .handSlide{width:calc(var(--u)*3.1);height:calc(var(--u)*1.34);border-radius:calc(var(--u)*.68);position:relative;
     background:radial-gradient(ellipse at 50% 20%,#2e373aaa,#0c131ac9 70%);scale:1}
   #touch .handSlide.pressed{scale:1;background:#0a1119c4;box-shadow:inset 0 0 0 1.5px #faf2db99}
+  #hud[data-grip="peak"] #touch .pressed .slideGrip{background:#ffcf54;box-shadow:0 0 0 3px #ffcf5466,0 1px 6px #05090b88}
+  #hud[data-grip="understeer"] #touch .pressed .slideGrip{background:#ff664a;color:#fff;box-shadow:0 0 0 4px #ff664a88,0 1px 8px #05090b99}
+  #hud[data-grip="oversteer"] #touch .pressed .slideGrip{background:#ffb03a;box-shadow:0 0 0 3px #ffb03a80,0 1px 6px #05090b88}
   #touch .handSlide>svg{position:absolute;width:calc(var(--u)*.37);height:calc(var(--u)*.37);stroke-width:2.1;opacity:.92}
   #touch .handSlide>svg:first-of-type{left:8%}
   #touch .handSlide>svg:last-of-type{right:8%}
@@ -51,13 +76,15 @@
   #touch .pressed .slideGrip{transition:none;background:#ffc345;color:#201c13;box-shadow:0 1px 5px #05090b6e}
   #touch .slideGrip svg{height:61%;width:61%;stroke-width:1.8}
   #touch button[data-hold="hand"]{align-self:flex-end;height:max(44px,calc(var(--u)*.83));width:max(44px,calc(var(--u)*.83));border-radius:50%}
-  #touch button.pedal{width:calc(var(--u)*1.18);height:calc(var(--u)*1.34);color:#e0e6ea;overflow:hidden}
-  #touch button[data-hold="throttle"]{width:calc(var(--u)*1.03);height:calc(var(--u)*1.74);color:#ffcd64;
+  #touch button.pedal{width:calc(var(--u)*1.26);height:calc(var(--u)*1.52);color:#e0e6ea;overflow:hidden}
+  #touch button[data-hold="throttle"]{width:calc(var(--u)*1.12);height:calc(var(--u)*1.82);color:#ffcd64;
     background:linear-gradient(163deg,#443713b8,#171913db);box-shadow:inset 0 0 0 1.5px #ffcd649c,0 3px 14px #0c121952}
-  .pedal svg{width:72%;max-height:80%;stroke-width:1.7;stroke-linecap:round}
+  .steerTilt #touch button.pedal{width:calc(var(--u)*1.28);height:calc(var(--u)*1.62)}
+  .steerTilt #touch button[data-hold="throttle"]{width:calc(var(--u)*1.16);height:calc(var(--u)*1.86)}
+  .pedal svg{position:relative;z-index:1;width:70%;max-height:74%;stroke-width:1.7;stroke-linecap:round}
   .pedal svg path{stroke-width:2.35}
-  .pedal:before{content:'';position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(0);background:#ec6a53;transition:transform .11s var(--ease);z-index:-1}
-  .pedal[data-hold="throttle"]:before{background:#ffbf39}
+  .pedal:before{content:'';position:absolute;inset:0;transform-origin:50% 100%;transform:scaleY(0);background:linear-gradient(180deg,#ff765c,#d94f3b);transition:transform .06s linear;z-index:0}
+  .pedal[data-hold="throttle"]:before{background:linear-gradient(180deg,#ffd45a,#eba020)}
   #touch .pedal.pressed[data-hold]{color:#151712}
   .pedal.pressed:before{transform:scaleY(var(--travel,1))}
   #touch .pedal[data-hold="brake"].pressed{box-shadow:inset 0 0 0 1.5px #ff8774}
@@ -65,10 +92,17 @@
   #touch .touchShift button{border-radius:35%;font-size:1.6rem;width:max(44px,calc(var(--u)*.83));height:max(44px,calc(var(--u)*.83))}
   #hud.leftPedals .touchSteer{right:var(--safeR);left:auto}
   #hud.leftPedals .touchDrive{left:var(--safeL);right:auto;flex-direction:row-reverse}
-  #hud .instruments,#hud.compact .instruments{bottom:calc(var(--safeB) + var(--u)*1.74 + 6px);right:var(--safeR)}
-  #hud .navigator{bottom:calc(var(--safeB) + var(--u)*1.23 + 9px);left:var(--safeL)}
-  #hud.leftPedals .instruments{bottom:calc(var(--safeB) + var(--u)*1.23 + 9px)}
-  #hud.leftPedals .navigator{bottom:calc(var(--safeB) + var(--u)*1.74 + 6px)}
+  #hud .instruments,#hud.compact .instruments{bottom:calc(var(--safeB) + var(--u)*1.92 + 8px);right:var(--safeR)}
+  #hud .navigator{bottom:calc(var(--safeB) + var(--u)*1.48 + 10px);left:var(--safeL)}
+  #hud.steerTilt .navigator{bottom:calc(var(--safeB) + var(--u)*1.72 + 10px)}
+  #hud .gripGauge{right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--safeB) + 8px);width:clamp(54px,calc(var(--u)*1.08),74px)}
+  #hud.steerTilt .gripGauge{bottom:calc(var(--safeB) + 48px)}
+  #hud:has(#paddles:not([hidden])) .gripGauge{bottom:calc(var(--safeB) + var(--u) + 14px)}
+  #hud.steerTilt:has(#paddles:not([hidden])) .gripGauge{bottom:calc(var(--safeB) + var(--u) + 52px)}
+  #hud.steerTilt #touch .touchShift{bottom:calc(var(--safeB) + 46px)}
+  #hud.leftPedals .instruments{bottom:calc(var(--safeB) + var(--u)*1.48 + 10px)}
+  #hud.steerTilt.leftPedals .instruments{bottom:calc(var(--safeB) + var(--u)*1.72 + 10px)}
+  #hud.leftPedals .navigator{bottom:calc(var(--safeB) + var(--u)*1.92 + 8px)}
   #hud .corner{right:var(--safeR)}
   #hud .quick{margin-right:0;border-radius:2rem;height:42px;padding:0 4px;gap:0;align-items:center;margin-top:-6px;background:#0e151d75;filter:none}
   #hud .quick button{height:42px;width:42px;color:#fff}
@@ -91,6 +125,11 @@
   #hud[data-size="0"]{--u:clamp(42px,11vw,49px)}
   #hud[data-size="2"]{--u:clamp(45px,13.4vw,65px)}
   #touch .touchShift{bottom:calc(var(--safeB) + 1.85 * var(--u))}
+  #hud .gripGauge,#hud.steerTilt .gripGauge{bottom:calc(var(--safeB) + var(--u)*2.02 + 10px);width:clamp(54px,14vw,68px)}
+  #hud:has(#paddles:not([hidden])) .gripGauge,#hud.steerTilt:has(#paddles:not([hidden])) .gripGauge{bottom:calc(var(--safeB) + var(--u)*2.85 + 12px)}
+  #hud.steerTilt #touch .tiltDock{bottom:calc(var(--safeB) + 8px);left:54%}
+  #hud.steerTilt #touch .tiltBar{width:clamp(112px,31vw,146px)}
+  #hud.steerTilt .navigator{bottom:calc(var(--safeB) + var(--u)*1.72 + 10px)}
   #touch>div{gap:.3rem}
   #hud .quick{margin-right:-5px}
   #hud .quick button{width:38px}

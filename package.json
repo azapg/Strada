@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build --base=./",
+    "postbuild": "node tools/notices.mjs",
+    "start": "node server/static.mjs",
     "portable": "npm run build && node tools/portable.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "verify:portable": "node --max-old-space-size=512 tools/portable-check.mjs",

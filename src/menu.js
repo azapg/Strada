@@ -23,7 +23,7 @@ const labels={
   quality:qualityNames,frameLimit:['60 FPS','30 FPS','Display'],
   sky:['Journey','Afternoon','Sunset'],weather:weatherNames,
   camera:['Chase','Wide','Hood','Bumper','Cockpit'],
-  track:tracks,assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
+  track:tracks,assist:['Tour','Sport','Hyper'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
 }
 function drawRoute(s,imperial,bookmark){
   const c=$('routeMap').getContext('2d')
@@ -224,10 +224,14 @@ export class Menu {
       const keys=[['Accelerate',['W','↑']],['Brake / Reverse',['S','↓']],['Steer',['A','D','←','→']],['Handbrake',['Space']],['Paddles down / up',['Z','X']],['Recover & repair',['R']],['Camera',['C']],['Look left / right',['Q','E']],['Look back',['B']],['Cruise',['V']],['Photo mode',['P']],['Toggle HUD',['H']],['Sound / Next song',['M','N']],['Fullscreen',['F']],['Pause',['Esc']]]
       body='<div class="stack">'+stats(keys.map(([name,keys])=>[name,keys.map(v=>'<kbd>'+v+'</kbd>').join('')]))+'<div class="detail">Controller · Left stick to steer. Triggers for throttle and brake. Right stick to look around or pull it down to look back. LB and RB shift in Paddles mode. A for the handbrake, Y for camera, X for recovery and Menu to pause. In Photo mode, press C to cycle through three exterior views and four cabin views. Use F and G or LB and RB for aperture and focus.</div></div>'
       if(matchMedia('(pointer:coarse)').matches){
-        const sliding=p.steering===0
+        const steerHelp=p.steering===0?'Tilt your phone left or right like a steering wheel. Tap the bottom steering bar to recenter.':
+          p.steering===1?'Slide the wheel left or right. Release to centre it.':
+          'Hold either direction. Slide between the two buttons to turn.'
+        const pedalHelp=p.steering===0?'Left thumb brakes (tap lightly or hold harder). Right thumb rests at ~35% cruise gas — slide UP for full throttle.':
+          'Press Gas for ~35% cruise power and slide UP for full throttle. Tap Brake gently or hold for full braking.'
         body='<div class="stack touchGuide">'+
-          [['steer','Steer',sliding?'Slide the wheel left or right. Release to centre it.':'Hold either direction. Slide between the two buttons to turn.'],
-          ['brake','Pedals','Press the tall pedal for power or the wide one to brake. Hold the brake at a stop to reverse. Slide down to ease off.'],
+          [['steer','Steer',steerHelp],
+          ['brake','Pedals',pedalHelp],
           ['rear','Cameras','Tap the viewfinder to switch views. Hold the mirror to look behind you.'],
           ['tune','Customise','Open Settings and select Touch to move the pedals or change steering and control size.'],
           ['restart','Repair','Tap a damage warning to repair your car. You can also choose Repair from Pause.']].map(([pic,title,desc])=>

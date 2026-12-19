@@ -54,6 +54,7 @@ export class HUD{
         <div class="quick">
           <button class="tapCamera" data-hold="back" aria-label="Hold for rear view">`+icon('rear',18)+`</button>
           <button class="tapCamera" data-do="camera" aria-label="Change camera">`+icon('view',18)+`</button>
+          <button data-do="flag" id="flagBtn" aria-label="Save telemetry flag" title="Flag moment · G">`+icon('flag',18)+`</button>
           <button data-do="sound" id="sound" aria-label="Toggle audio" title="Toggle audio · M"></button>
           <i></i>
           <button data-do="pause" aria-label="Pause" title="Pause · Escape">`+icon('pause',18)+`</button>
@@ -61,6 +62,17 @@ export class HUD{
         <div id="fps" hidden></div>
       </div>
       <div class="navigator"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
+      <div class="gripGauge" id="gripGauge" aria-hidden="true">
+        <svg viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="34" class="gripRing"/>
+          <circle cx="40" cy="40" r="18" class="gripInner"/>
+          <path d="M40 8v64M8 40h64" class="gripAxes"/>
+          <path id="gripFront" d="M16 18A33 33 0 0 1 64 18" class="gripArc"/>
+          <path id="gripRear" d="M16 62A33 33 0 0 0 64 62" class="gripArc"/>
+          <circle id="gDot" cx="40" cy="40" r="4.6"/>
+        </svg>
+        <span id="gripCue"></span>
+      </div>
       <div class="instruments">
         `+dial()+`
         <span id="gear">1</span>
@@ -71,6 +83,24 @@ export class HUD{
       </div>
       <strong id="duoCount" hidden aria-live="polite"></strong>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
+      <div class="flagModal" id="flagModal" hidden>
+        <div class="flagCard" role="dialog" aria-label="Save telemetry flag">
+          <div class="flagHead"><strong>Save driving flag</strong><span id="flagMeta"></span></div>
+          <div class="flagTags" id="flagTags">
+            <button type="button" data-tag="Steering">Steering</button>
+            <button type="button" data-tag="Braking">Braking</button>
+            <button type="button" data-tag="Oversteer">Oversteer</button>
+            <button type="button" data-tag="Understeer">Understeer</button>
+            <button type="button" data-tag="Corner feel">Corner feel</button>
+          </div>
+          <textarea id="flagNote" rows="3" maxlength="1000" placeholder="Optional note (what felt off or good here?)"></textarea>
+          <small>Saving shares your note and the last 15 seconds of driving data with the site owner.</small>
+          <div class="flagActions">
+            <button type="button" id="flagCancel">Cancel</button>
+            <button type="button" id="flagSave" class="primary">Save flag</button>
+          </div>
+        </div>
+      </div>
       `+touchLayout()
     this.chart=new Chart()
     this.drawMap=compass($('map'),this.chart)
@@ -177,9 +207,24 @@ export class HUD{
       $('gear').classList.toggle('sequential',manual)
       $('gear').classList.toggle('shiftReady',manual&&s.rpm>s.maxRPM*.92)
       text($('driveMode'),s.autopilot?'Cruise':s.assist)
+      $('driveMode').classList.toggle('hyper',!s.autopilot&&s.assist==='hyper')
       $('tcs').classList.toggle('active',s.tcs>.14)
       $('abs').classList.toggle('active',s.abs>.14)
     }
+    const avail=Math.max(8,s.gripMax||12)
+    let gx=clamp((s.ay||0)/avail,-1,1),gy=clamp((s.ax||0)/avail,-1,1)
+    const gm=Math.hypot(gx,gy)
+    if(gm>1){gx/=gm;gy/=gm}
+    attribute($('gDot'),'cx',(40+gx*29).toFixed(1))
+    attribute($('gDot'),'cy',(40+gy*29).toFixed(1))
+    const fUse=s.frontUse||0,rUse=s.rearUse||0
+    const under=s.understeer||0,over=s.oversteer||0
+    const state=under>.34?'understeer':over>.34?'oversteer':(Math.max(fUse,rUse)>.84&&Math.abs(s.ay||0)>4.5)?'peak':''
+    if(this.root.dataset.grip!==state)this.root.dataset.grip=state
+    const arcColor=(u,slide)=>slide>.34?'#ff5b42':u>.84?'#ffbe42':u>.55?'#f7f3e3':'#ffffff4d'
+    attribute($('gripFront'),'stroke',arcColor(fUse,under))
+    attribute($('gripRear'),'stroke',arcColor(rUse,over))
+    text($('gripCue'),state==='understeer'?'Understeer · lift':state==='oversteer'?'Oversteer':state==='peak'?'Peak grip':'')
     const fade=Math.max(s.ride?.frontFade??0,s.ride?.rearFade??0)
     this.hot=fade>(this.hot?.054:.124)
     const tyre=tyreMessage(s)

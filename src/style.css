@@ -138,9 +138,36 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
 #abs{left:10%}#tcs{right:10%}
 #tcs.active,#abs.active{opacity:1;transition:none}
 #driveMode{color:#ffffffdc}
+#driveMode.hyper{color:#ffcf54;text-shadow:0 0 8px #ffb73280}
+.flagModal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:16px;background:#060a0eb8;backdrop-filter:blur(6px);pointer-events:auto}
+.flagCard{max-height:calc(100dvh - 32px);overflow:auto;width:min(420px,100%);background:linear-gradient(168deg,#141d24f5,#0b1116fa);border:1px solid #eef4f436;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 14px 40px #00000088;text-shadow:none}
+.flagCard small{font-size:12px;line-height:1.35;color:#ced6da}
+.flagHead{display:flex;flex-direction:column;gap:4px}
+.flagHead strong{font-size:17px;font-weight:560;letter-spacing:.03em;color:#fff}
+#flagMeta{font-size:12px;color:#ffd878;letter-spacing:.04em}
+.flagTags{display:flex;flex-wrap:wrap;gap:7px}
+.flagTags button{padding:6px 11px;border-radius:999px;font-size:12px;letter-spacing:.03em;color:#e4eaee;background:#1d2831;border:1px solid #ffffff26;min-height:32px}
+.flagTags button.on{background:#ffbf31;color:#171611;border-color:#ffd770;font-weight:560}
+#flagNote{width:100%;padding:10px 12px;border-radius:8px;border:1px solid #ffffff2b;background:#080d12;color:#fff;font:400 14px/1.35 Bahnschrift,"Segoe UI",sans-serif;outline:none;user-select:text;resize:none}
+#flagNote:focus{border-color:#ffbf31}
+.flagActions{display:flex;justify-content:flex-end;gap:10px}
+.flagActions button{padding:9px 16px;border-radius:8px;font-size:13px;font-weight:520;letter-spacing:.04em;background:#1c252d;color:#e8eef2;min-height:40px}
+.flagActions button.primary{background:#ffbf31;color:#171611;font-weight:600}
 #signal{position:absolute;top:calc(var(--bottom)*1.24);left:50%;transform:translateX(-50%);font-size:calc(var(--type)*.75);font-weight:450;letter-spacing:.03em;color:#ffd782;white-space:pre;text-shadow:0 1px 3px #000,0 2px 9px #000}
 #signal:empty{display:none}
-.compact .navigator,.compact .rpm,.compact .objectiveTitle,.compact .assists{display:none}
+.compact .navigator,.compact .rpm,.compact .objectiveTitle,.compact .assists,.compact .gripGauge{display:none}
+.gripGauge{position:absolute;right:calc(var(--edge)*.75 + var(--dial) + 14px);bottom:calc(var(--bottom)*.52 + var(--dial)*.12);width:clamp(62px,calc(var(--dial)*.42),92px);display:flex;flex-direction:column;align-items:center;gap:4px}
+.gripGauge svg{width:100%;height:auto;background:radial-gradient(circle,#080f16cc 0%,#0b131a99 66%,transparent 72%);border-radius:50%}
+.gripGauge .gripRing{fill:none;stroke:#ffffff3b;stroke-width:1.4}
+.gripGauge .gripInner{fill:none;stroke:#ffffff22;stroke-width:1;stroke-dasharray:2.5 3}
+.gripGauge .gripAxes{fill:none;stroke:#ffffff1f;stroke-width:1}
+.gripGauge .gripArc{fill:none;stroke:#ffffff4d;stroke-width:3.4;stroke-linecap:round;transition:stroke .1s ease}
+#gDot{fill:#ffd164;stroke:#0b1116;stroke-width:1.6}
+#hud[data-grip="understeer"] #gDot{fill:#ff5b42}
+#hud[data-grip="oversteer"] #gDot{fill:#ff9f38}
+#gripCue{font-size:max(9px,calc(var(--type)*.54));font-weight:550;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;color:#ffd164;min-height:1.1em}
+#hud[data-grip="understeer"] #gripCue{color:#ff7259}
+#hud[data-grip="oversteer"] #gripCue{color:#ffb347}
 .compact .instruments{font-size:calc(var(--dial)*.68);right:var(--edge);bottom:var(--bottom)}
 .compact .nextLeg{margin-top:0}
 .compact #gear{top:26%}

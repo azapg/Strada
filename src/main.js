@@ -19,6 +19,7 @@ import {HUD} from './hud.js'
 import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
+import {TelemetryRecorder} from './telemetry.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
@@ -27,7 +28,7 @@ const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
 function settings(){
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sky:0,weather:3,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
     muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
@@ -35,7 +36,7 @@ function settings(){
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
-  const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
+  const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:2,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
@@ -72,6 +73,10 @@ export class Strada {
     this.input=new Input(this)
     this.menu=new Menu(this)
     this.duo=new Duo(this,staging)
+    this.telemetry=new TelemetryRecorder()
+    this.flagOpen=false
+    this.pendingFlag=null
+    this.setupFlagModal()
     this.hideHud=false
     this.record=false
     this.fps=0
@@ -240,7 +245,7 @@ export class Strada {
     g.cockpit.imperial=!!p.imperial
     g.cockpit.hands=p.hands
     this.quality()
-    s.assist=p.assist?'sport':'tour'
+    s.assist=['tour','sport','hyper'][p.assist]||'tour'
     s.manual=p.gearbox===1
     if(!s.manual)s.request=0
     if(!s.competing)s.difficulty=p.difficulty
@@ -249,6 +254,7 @@ export class Strada {
     this.trial.show(s,p.rival)
     this.audio.apply()
     this.hud.updatePrefs(p)
+    this.input.deck.syncTilt()
     this.hud.nextMap=0
     this.save()
     this.invalidate()
@@ -298,6 +304,7 @@ export class Strada {
   }
   action(name){
     if(!this.ready||this.menu.page)return
+    if(this.flagOpen){if(name==='pause')this.closeFlag();return}
     const s=this.state,p=this.prefs
     if(name==='pause'||name==='photo'){
       this.audio.cue('confirm')
@@ -332,13 +339,68 @@ export class Strada {
       this.applyPrefs()
     }
     if(name==='full')this.fullscreen()
+    if(name==='flag')this.openFlag()
     this.invalidate()
+  }
+  setupFlagModal(){
+    const modal=document.getElementById('flagModal')
+    if(!modal)return
+    const tags=modal.querySelector('#flagTags')
+    const note=modal.querySelector('#flagNote')
+    tags?.addEventListener('click',e=>{
+      const btn=e.target.closest?.('button[data-tag]')
+      if(btn)btn.classList.toggle('on')
+    })
+    modal.querySelector('#flagCancel')?.addEventListener('click',()=>this.closeFlag())
+    modal.querySelector('#flagSave')?.addEventListener('click',()=>this.commitFlag())
+    note?.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();this.commitFlag()}
+      else if(e.key==='Escape'){e.preventDefault();this.closeFlag()}
+    })
+  }
+  openFlag(){
+    if(this.flagOpen)return
+    const modal=document.getElementById('flagModal')
+    if(!modal)return
+    this.flagOpen=true
+    this.pendingFlag=this.telemetry.snapshot(this.state,this.input.values,this.input.deck,this.prefs)
+    this.clearInput()
+    const loc=this.pendingFlag.location,cur=this.pendingFlag.current,set=this.pendingFlag.setup
+    const meta=modal.querySelector('#flagMeta')
+    if(meta)meta.textContent=`${loc.section} · ${(loc.d/1000).toFixed(2)} km · ${Math.round(cur.kmh)} km/h · ${set.assist}`
+    modal.querySelectorAll('#flagTags button').forEach(b=>b.classList.remove('on'))
+    const note=modal.querySelector('#flagNote')
+    if(note)note.value=''
+    modal.hidden=false
+    this.audio.cue('tap')
+    this.invalidate()
+  }
+  closeFlag(){
+    const modal=document.getElementById('flagModal')
+    if(modal)modal.hidden=true
+    this.flagOpen=false
+    this.pendingFlag=null
+    this.last=0
+    this.invalidate()
+  }
+  async commitFlag(){
+    const modal=document.getElementById('flagModal')
+    const flag=this.pendingFlag
+    if(!flag||!modal){this.closeFlag();return}
+    flag.tags=[...modal.querySelectorAll('#flagTags button.on')].map(b=>b.dataset.tag)
+    flag.note=(modal.querySelector('#flagNote')?.value||'').trim()
+    this.closeFlag()
+    this.hud.toast('Saving flag…',1.2)
+    const res=await this.telemetry.saveFlag(flag)
+    this.audio.cue('confirm')
+    this.hud.toast(res.ok?'Flag #'+(res.count||'')+' saved':'Flag saved locally',2.2)
   }
   event(type,data){
     const {state:s,hud,game:g}=this
     this.audio.cue(type,data)
     if(type==='blowout')this.input.feedback.blowout()
     if(type==='impact'){
+      this.telemetry.impact(s,data)
       hud.expire(Infinity)
       if(data.critical)s.incident=captureImpact(s,data,!s.pair&&this.prefs.cinematic&&!this.reducedMotion.matches)
       this.input.feedback.impact(data)
@@ -405,7 +467,7 @@ export class Strada {
     if(g.look.update(input,seconds,!!this.menu.page,this.reducedMotion.matches))this.invalidate()
     const parked=!s.pair&&!s.time&&!s.started&&!s.autopilot&&s.rain<.01&&
       !input.brake&&!input.hand&&!input.throttle&&!input.turn
-    const still=!!this.menu.page||parked||this.duo.locked
+    const still=!!this.menu.page||this.flagOpen||parked||this.duo.locked
     if(this.still!==still){
       this.still=still
       this.dirty=true
@@ -420,6 +482,7 @@ export class Strada {
         if(this.step<budget)break
         this.step-=budget
         s.tick(input)
+        this.telemetry.sample(s,input,this.input.deck)
         this.input.feedback.sample(s,TICK)
         if(s.racing)this.trial.tick(s)
         if(s.wrecked&&s.wreckTime>wreckDuration)s.recover()

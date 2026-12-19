@@ -49,7 +49,8 @@ export function setRatio(s,snap){
   }
   if(next!==s.gear&&(snap||next===-1||s.gear===-1||s.shift<=0)){
     if(!snap&&speed>12&&next>0){
-      const length=next>s.gear?[.151,.092,.243][s.carId]:.126
+      const base=next>s.gear?[.151,.092,.243][s.carId]:.126
+      const length=s.assist==='hyper'&&!s.autopilot?base*.35:base
       s.shiftFrom=s.gear
       s.shift=s.shiftLength=length
       s.downshift=next<s.gear
@@ -94,8 +95,10 @@ function powertrain(s,cfg,dt){
   const hp=s.car.power
   const power=hp*745.7*.893/s.car.weight
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
+  const hyper=!s.autopilot&&s.assist==='hyper'
+  const topSpeed=s.car.speed*(hyper?1.18:1)
   const demand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
-    s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*smooth(s.car.speed+2,s.car.speed-5,s.kmh)
+    s.driveLoad*power*(hyper?1.42:1)*torque/coupledSpeed*(1-.83*shiftCut)*smooth(topSpeed+2,topSpeed-5,s.kmh)
   const drag=power/(s.car.speed/3.6)**3*speed*speed*.89+s.ride.wingDragN/s.car.weight
   const rolling=.129+.005*speed+s.ride.drag
   // A loaded steel rail or rubbed sidewall consumes power while contact
@@ -154,6 +157,7 @@ export function resetChassis(s){
     ax:0,ay:0,normalG:1,abs:0,tcs:0,pitchRate:0,rollRate:0,heaveRate:0,
     scrape:0,grinding:0,damage:0,bodyWear:0,alignment:0,hitTimer:0,contact:null,wrecked:false,wreckTime:0,incident:null,
     curb:0,steerDemand:0,frontSlip:0,rearSlip:0,slipRatio:0,
+    frontUse:0,rearUse:0,understeer:0,oversteer:0,gripMax:12,
     engineDamage:0,tyreDamage:[0,0,0,0]
   })
   resetRide(s)
@@ -164,16 +168,16 @@ export function resetChassis(s){
 // banked curve changes this tangent even with both wheels pointed straight.
 export function stepChassis(s,input,dt){
   const cfg=setup[s.carId],car=lineup[s.carId]
-  const auto=s.autopilot,tour=s.assist==='tour'
+  const auto=s.autopilot,tour=s.assist==='tour',hyper=!auto&&s.assist==='hyper'
   const pilot=auto||tour
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
   const gas=s.wrecked?0:clamp(+input.throttle||0,0,1)
   const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
-  s.throttle=damp(s.throttle,gas,gas>s.throttle?19:31,dt)
+  s.throttle=damp(s.throttle,gas,gas>s.throttle?(hyper?30:19):31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
-  s.brake=damp(s.brake,stop,26,dt)
-  s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
+  s.brake=damp(s.brake,stop,hyper?34:26,dt)
+  s.angle=damp(s.angle,turn,auto?19:hyper?(turn===0?22:turn*s.angle<0?28:22):(turn===0?16:turn*s.angle<0?20:15),dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const slope=grade(s.d)
   const incline=bank(s.d)-.00234*s.l
@@ -185,10 +189,10 @@ export function stepChassis(s,input,dt){
   s.normalG=damp(s.normalG,vertical,8,dt)
   s.lamps=tunnelShade(s.d)
   const wet=s.wetness*(1-.54*s.lamps)
-  const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)
+  const coefficient=car.grip*(hyper?2.45:(1.274-.221*wet)*(pilot?1.065:1))
   stepAero(s,dt)
   const wingDown=s.ride.wingDownN/car.weight
-  const g=GRAVITY*(s.normalG+cfg.aero*speed*speed)+wingDown
+  const g=GRAVITY*(s.normalG+(hyper?.00145:cfg.aero)*speed*speed)+wingDown
   // The moving blade is 0.67 m behind the rear axle, about 1.07 m high.
   // Its additional force changes the balance as well as total tyre load.
   const aft=wingDown*(cfg.front+.67/cfg.wb)
@@ -205,27 +209,46 @@ export function stepChassis(s,input,dt){
   const beta=atan2(v,max(2.4,speed))
   const course=s.yaw+dir*beta
   const reverse=dir<0
-  const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
-  const preview=curve(s.d+u*(auto ? .138:.103))
-  // Timed sectors deliberately leave most of each turn to the driver.
-  const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
-  const rFeed=preview*u*feed/max(.82,1-s.l*preview)
-  const straighten=clamp(speed*.53,.06,pilot?3.92:2.89)
-  const headingError=clamp(course,-.47,.47)
-  const aimAssist=reverse?0:(rFeed-straighten*headingError)
-  const demand=(s.angle+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
-  const target=clamp(demand,-inputMax*1.215,inputMax*1.215)
-  const low=1-smooth(3,10,speed)
-  // Geometric lock, slip compensation, then a stabilizing rack correction.
-  const kinematic=atan(cfg.wb*target/max(.61,speed))*dir
-  const slipComp=target*speed*.00176*dir
-  const rateComp=clamp((target-r)*.098*dir,-.104,.104)
-  const manual=s.angle*cfg.lock
-  const desired=mix(kinematic+slipComp+rateComp,manual,low)
+  let target=0,desired=0
+  if(auto){
+    const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*1.06/max(3,speed))
+    const preview=curve(s.d+u*.138)
+    const rFeed=preview*u/max(.82,1-s.l*preview)
+    const straighten=clamp(speed*.53,.06,3.92)
+    const headingError=clamp(course,-.47,.47)
+    const aimAssist=reverse?0:(rFeed-straighten*headingError)
+    const demand=(s.angle+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
+    target=clamp(demand,-inputMax*1.215,inputMax*1.215)
+    const low=1-smooth(3,10,speed)
+    const kinematic=atan(cfg.wb*target/max(.61,speed))*dir
+    const slipComp=target*speed*.00176*dir
+    const rateComp=clamp((target-r)*.098*dir,-.104,.104)
+    desired=mix(kinematic+slipComp+rateComp,s.angle*cfg.lock,low)
+  }else{
+    // Gran Turismo-style surgical steering:
+    // - Zero auto-cornering (rFeed = 0): you read and brake for every bend.
+    // - Proportional yaw demand up to physical tyre grip so small tilts glide
+    //   immediately and smoothly without snapping into oversteer at 150+ km/h.
+    // - Gentle straight-line stabilization ONLY when the wheel is centred;
+    //   fades out smoothly as soon as you steer so it never fights you.
+    const gripYaw=min(speed*.88*cfg.lock/cfg.wb,grip*(hyper?1.14:tour?1.08:1.18)/max(3,speed))
+    const free=1-smooth(.06,.45,abs(s.angle))
+    const alignGain=clamp(speed*(hyper?.48:.42),.05,hyper?3.6:tour?3.1:1.3)*(1-.85*s.hand)
+    const selfAlign=reverse?0:-clamp(course,-.38,.38)*alignGain*free
+    target=clamp((s.angle+s.alignment)*gripYaw*dir+selfAlign,-gripYaw*1.12,gripYaw*1.12)
+    const low=1-smooth(4,12,speed)
+    // Combine geometric wheel angle + slip allowance so front tyres work cleanly
+    // across their real slip-angle peak and keep strong authority off a wall.
+    const kinematic=atan(cfg.wb*target/max(.61,speed))*dir
+    const slipAllow=target*speed*(hyper?.0024:.0032)*dir
+    const directCap=cfg.lock/(1+(speed/(hyper?22:18))**1.55)
+    const highSpeed=mix(kinematic+slipAllow,(s.angle+s.alignment)*directCap,hyper?.22:.28)
+    desired=mix(highSpeed,(s.angle+s.alignment)*cfg.lock,low)
+  }
   // The driver can oppose a damaged rack. A fresh tie-rod strike reaches
   // the wheels even when the wreck has no steering input.
   s.steerDemand=clamp((s.wrecked?0:desired)+ride.rack,-cfg.lock,cfg.lock)
-  s.steer=damp(s.steer,s.steerDemand,19.5,dt)
+  s.steer=damp(s.steer,s.steerDemand,auto?19.5:hyper?34:26,dt)
   const sd=sin(s.steer),cd=cos(s.steer)
   const fwdFront=u*cd+(v+a*r)*sd
   const frontSlip=atan2(u*sd-(v+a*r)*cd,max(5.5,abs(fwdFront)))
@@ -235,7 +258,7 @@ export function stepChassis(s,input,dt){
   // A tyre sliding broadside with almost no forward motion uses its
   // friction to arrest lateral slip even with the brakes fully applied.
   const rolling=abs(v)>.31?min(1,speed/(.64*abs(v))):1
-  const brakeDemand=brake*16.42*rolling
+  const brakeDemand=brake*(hyper?25.5:16.42)*rolling
   const fBias=mix(cfg.brakes,weightF,.536)
   const stopF=brakeDemand*fBias*(1-ride.frontFade)
   const serviceR=brakeDemand*(1-fBias)*(1-ride.rearFade)
@@ -269,12 +292,32 @@ export function stepChassis(s,input,dt){
   const imbalance=clamp(split,-splitLimit,splitLimit)
   const roadMoment=(dir*ride.pull+imbalance*ride.track*.5)*(pilot ? .283:.555)*smooth(2,9,speed)
   const yawMoment=(a*fy-b*fy1+roadMoment)/cfg.inertia
-  const stability=((pilot?3.83:2.47)+4.78*brake)*(1-.878*s.hand)*smooth(3,13,speed)
   const yawSafe=clamp(grip/max(6,speed),.138,2.1)
-  const counter=beta*stability*(1.62+smooth(.07,.184,abs(beta))*2.21)
-  const corrective=clamp((target-r)*stability+counter,-3.83,3.83)
-  const spin=clamp((abs(r)-yawSafe*1.24)*5.58,0,6.6)*sign(r)
-  const yawAcc=yawMoment+corrective-spin*(1-.63*s.hand)
+  let yawAcc
+  if(auto){
+    const stability=(3.83+4.78*brake)*(1-.878*s.hand)*smooth(3,13,speed)
+    const counter=beta*stability*(1.62+smooth(.07,.184,abs(beta))*2.21)
+    const corrective=clamp((target-r)*stability+counter,-3.83,3.83)
+    const spin=clamp((abs(r)-yawSafe*1.24)*5.58,0,6.6)*sign(r)
+    yawAcc=yawMoment+corrective-spin*(1-.63*s.hand)
+  }else{
+    // Porsche PSM / Gran Turismo stability management:
+    // Smoothly damps yaw overshoot toward the driver's requested turn rate
+    // (capped by real tyre grip) and keeps rear sideslip planted in Tour mode,
+    // while Sport gives the rear freedom to rotate and drift.
+    const escOn=(1-.88*s.hand)*smooth(3.5,13,speed)
+    const yawDamp=((hyper?5.4:tour?3.5:1.65)+3.8*brake)*escOn
+    const slipGain=(hyper?9.0:tour?5.6:1.6)+2.8*brake
+    const counter=beta*slipGain*(1.3+smooth(.05,.16,abs(beta))*2.1)*escOn
+    const corrective=clamp((target-r)*yawDamp+counter,hyper?-5.4:-3.8,hyper?5.4:3.8)
+    const spin=clamp((abs(r)-yawSafe*(hyper?1.15:tour?1.1:1.28))*5.2,0,6.2)*sign(r)
+    yawAcc=yawMoment+corrective-spin*(1-.63*s.hand)
+  }
+  s.gripMax=grip
+  s.frontUse=(fl.load*fl.contactUse+fr.load*fr.contactUse)/max(1e-4,fl.load+fr.load)
+  s.rearUse=(rl.load*rl.contactUse+rr.load*rr.contactUse)/max(1e-4,rl.load+rr.load)
+  s.understeer=smooth(.092,.20,abs(frontSlip))*smooth(.025,.095,abs(frontSlip)-abs(rearSlip))*smooth(.68,.92,s.frontUse)*smooth(8,16,speed)*smooth(.28,.6,abs(s.angle))
+  s.oversteer=smooth(.13,.26,abs(rearSlip))*smooth(.03,.12,abs(rearSlip)-abs(frontSlip))*smooth(.7,.92,s.rearUse)*smooth(8,16,speed)
   const maxSpin=auto ? .32:.986
   // Stability control arrests a developing spin before the car can face
   // backwards in this road corridor, but leaves the driven axle free to slip.
@@ -306,7 +349,7 @@ export function stepChassis(s,input,dt){
   // wheel. A real lateral impact still moves the body out of this state.
   if(nextU===0&&abs(v)<.07&&abs(r)<.065)nextR=nextV=0
   nextV*=exp(-(arrest*7.3+(s.wrecked ? .14:0))*dt)
-  s.vel=clamp(nextU,min(-12.1,u),max(u,car.speed/3.6))
+  s.vel=clamp(nextU,min(-12.1,u),max(u,car.speed*(hyper?1.18:1)/3.6))
   s.sideVel=clamp(nextV,-39,39)
   s.rot=nextR
   const forward=s.vel*c-s.sideVel*sn,right=s.vel*sn+s.sideVel*c

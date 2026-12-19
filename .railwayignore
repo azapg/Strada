@@ -1,0 +1,10 @@
+.git
+node_modules
+art
+media
+tests
+play
+temp
+data/
+.vercel/
+dist/

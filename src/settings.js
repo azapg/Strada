@@ -2,7 +2,7 @@ import {icon} from './icons.js'
 import {clamp} from './route.js'
 
 export const touchLabels={
-  steering:['Slider','Buttons'],
+  steering:['Tilt','Slider','Buttons'],
   reach:['Short','Standard','Long'],
   controlSize:['Small','Medium','Large'],
   contrast:['Subtle','Standard','Strong']
@@ -17,7 +17,7 @@ export const groups=[
     ['fullscreen','Fullscreen','Use the entire screen when supported by the browser.']
   ]],
   ['Driving',[
-    ['assist','Handling','Tour helps you hold a line. Sport gives the rear wheels more freedom to slide.'],
+    ['assist','Handling','Tour adds stability control. Sport loosens the rear. Hyper is unrealistic F1-on-steroids grip and instant steering.'],
     ['gearbox','Transmission','Shift manually with paddles or let the gearbox choose.'],
     ['traffic','Road traffic','Add passing cars and oncoming traffic in free drive.'],
     ['rival','Time trial rival','Follow your best run or the reference car.'],
@@ -39,8 +39,8 @@ export const groups=[
     ['track','Track','Press N while driving to switch tracks.']
   ]],
   ['Touch',[
-    ['steering','Steering','Slide to steer precisely, or hold the left and right buttons.'],
-    ['reach','Steering travel','Short needs less thumb movement to reach full lock.'],
+    ['steering','Steering','Tilt your phone like a steering wheel, slide with your thumb, or use two buttons.'],
+    ['reach','Steering travel','Short needs less tilt or thumb movement to reach full steering lock.'],
     ['leftPedals','Pedal side','Swap steering and pedals for left-handed driving.'],
     ['controlSize','Control size','Choose touch targets that fit your hands.'],
     ['contrast','Visibility','Set the contrast of the controls over the road.']
@@ -52,7 +52,7 @@ export function lockReason(app,key){
   if(s.pair&&['traffic','rival','cinematic'].includes(key))return 'Private drive'
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'
-  if(key==='reach'&&app.prefs.steering===1)return 'Slider only'
+  if(key==='reach'&&app.prefs.steering===2)return 'Tilt / Slider only'
   if(key==='fullscreen'&&document.fullscreenEnabled===false)return 'Unavailable'
   return ''
 }

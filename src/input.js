@@ -4,7 +4,7 @@ import {Feedback} from './feedback.js'
 
 const commands={
   Escape:'pause',KeyP:'photo',KeyH:'hud',KeyC:'camera',KeyV:'pilot',
-  KeyM:'sound',KeyN:'next',KeyF:'full',KeyR:'recover',KeyX:'upshift',KeyZ:'downshift'
+  KeyM:'sound',KeyN:'next',KeyF:'full',KeyR:'recover',KeyX:'upshift',KeyZ:'downshift',KeyG:'flag'
 }
 const directions={
   ArrowLeft:'left',ArrowRight:'right',ArrowUp:'throttle',ArrowDown:'brake',
@@ -18,7 +18,7 @@ export class Input {
   constructor(app){
     this.app=app
     this.keys=new Set()
-    this.deck=new TouchDeck(app.prefs)
+    this.deck=new TouchDeck(app.prefs,(msg,sec)=>app.hud.toast(msg,sec))
     this.pressed=[]
     this.pad=null
     this.feedback=new Feedback()
@@ -45,10 +45,15 @@ export class Input {
       this.controller=false
       unlock()
       const target=e.target.closest?.('[data-hold]')
-      if(target&&!app.menu.page){
+      if(target&&!app.menu.page&&!app.flagOpen){
         e.preventDefault()
         this.deck.begin(e,target)
       }
+    })
+    addEventListener('click',e=>{
+      if(!app.ready||app.menu.page)return
+      if(e.target.closest?.('#tiltEnable')){this.deck.requestTilt();return}
+      if(e.target.closest?.('#tiltBar')){this.deck.recenterTilt()}
     })
     addEventListener('pointermove',e=>this.deck.move(e),{passive:true})
     for(const ev of ['pointerup','lostpointercapture','pointercancel'])addEventListener(ev,e=>this.deck.end(e.pointerId))

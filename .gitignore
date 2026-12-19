@@ -23,3 +23,5 @@ Thumbs.db
 *.wav
 *.tar
 STRADA-Privat.html
+data/
+.vercel/

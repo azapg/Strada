@@ -1,10 +1,12 @@
 # STRADA · Passo Sera
 
-**[Play Strada in your browser](https://strada-passo-sera.lexn8.chatgpt.site/)** · [Quick start](#development) · [Film notes](FILMS.md) · [MIT license](LICENSE)
+**[Play Strada in your browser](https://cars.azap.me/)** · [Quick start](#development) · [Film notes](FILMS.md) · [MIT license](LICENSE)
 
-[![Verona Corsa 6S driving through the forest in Strada](media/Strada.png)](https://strada-passo-sera.lexn8.chatgpt.site/)
+This mobile fork of [Leonxlnx/Strada](https://github.com/Leonxlnx/Strada) adds tilt steering, progressive pedals, a grip display and an arcade handling mode called **Hyper**. The [original edition](https://strada-passo-sera.lexn8.chatgpt.site/) is also available.
 
-One continuous mountain road, 24 km (14.9 mi) from Lago di Sera to the lighthouse at Punta Stella. You can explore at your own pace, run a timed point-to-point drive with a ghost, or race five other cars. The solo game runs locally in the browser. The AI drivers use the same driving simulation. The online edition also has an invitation-only [private drive](#private-drive) for two people.
+[![Verona Corsa 6S driving through the forest in Strada](media/Strada.png)](https://cars.azap.me/)
+
+One continuous mountain road, 24 km (14.9 mi) from Lago di Sera to the lighthouse at Punta Stella. You can explore at your own pace, run a timed point-to-point drive with a ghost, or race five other cars. The solo game runs locally in the browser. The AI drivers use the same driving simulation. This deployment is single-player. The upstream [private drive](#private-drive) needs a separate server.
 
 ## First drive
 
@@ -28,7 +30,11 @@ Press **W** to set off. Browser audio starts with an input. Press **Esc** for **
 | P | Open or close Photo mode |
 | Esc | Pause or go back |
 
-A standard gamepad uses the left stick for steering, triggers for braking and acceleration, the right stick for looking around, the bottom face button for the handbrake and the top face button for the camera. The two bumpers shift gears with Paddles enabled. On a touch screen, drag the steering wheel horizontally while pressing the accelerator with the other thumb. You can slide from the accelerator onto the brake without lifting. **Settings → Touch** switches between thumb steering and two buttons, swaps the pedal side and adjusts steering travel, size and visibility. Landscape orientation leaves more room for the road.
+A standard gamepad uses the left stick for steering, triggers for braking and acceleration, the right stick for looking around, the bottom face button for the handbrake and the top face button for the camera. The two bumpers shift gears with Paddles enabled.
+
+On a phone, rotate the phone like a steering wheel and tap the steering bar to recenter. Press the right pedal for 35% throttle and slide up for more. Hold the left pedal to increase braking. Choose **Settings → Touch** for slider or button steering and **Settings → Driving → Handling → Hyper** for arcade physics.
+
+Use the flag button or **G** during a drive to review a moment. Saving sends the site owner your note, tags, game settings, screen size and up to 15 seconds of driving data. Your browser also keeps up to 25 flags locally.
 
 **Photo mode** freezes the simulation. Use C for the chase, three-quarter, nose, driver, passenger, steering-wheel and centre-console cameras. Drag to reframe. Use the wheel or plus and minus to zoom. F changes aperture and G sets the focus target. Press Enter or choose **Save photo** to export a PNG.
 
@@ -77,6 +83,12 @@ Start with **Settings → Video → Graphics** and enable **Adaptive resolution*
 On smaller touchscreens, Auto and Low cap the main render at 1.28 and 0.96 megapixels respectively. Supported browsers also load smaller versions of sky, building and distant landscape textures into graphics memory at these two settings. Road markings, signs, dashboard instruments and car textures keep their original detail. The download size stays the same. Switching to Medium or higher restores the larger textures progressively.
 
 The frame rate display measures presented game frames during motion. It can show a dash when stopped. Leave the frame limit at 60 or above to test 60 Hz. Other GPU applications, the weather, the camera and power settings affect the result. The films use a fixed simulation step. Measure performance in the game on your own device.
+
+## Hosting this fork
+
+Run `npm ci`, `npm run build` and `npm start` to serve the game and feedback API together. Set `FLAGS_READ_TOKEN` on the server to enable owner access to `GET /api/flags` with a bearer token. Without a token, reads are disabled. The server keeps the latest 200 flags in `DATA_DIR` (default `data/`). Use persistent storage to keep them across redeploys.
+
+For separate static hosting, deploy `dist/` and proxy `/api/flags` to your own server. Without the proxy, feedback stays in the browser.
 
 ## Development
 

@@ -1,4 +1,4 @@
-import {clamp,roadPoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
+import {clamp,curve,roadPoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
 
 const TAU=Math.PI*2
 const gold='#ffc353'
@@ -59,17 +59,40 @@ export function compass(canvas,chart){
     c.strokeStyle='#11191ed6';c.lineWidth=7.6/scale;c.stroke(track)
     c.strokeStyle='#e7e8e2b6';c.lineWidth=4.88/scale;c.stroke(track)
     c.restore()
+    const pts=[]
     c.beginPath()
     for(let i=0;i<111;i++){
       const t=d+i*5
       if(t>=LENGTH)break
-      const [x,y]=projection(t)
-      c.lineTo(x,y)
-      if(y< -135)break
+      const p=projection(t)
+      pts.push([t,p[0],p[1]])
+      c.lineTo(p[0],p[1])
+      if(p[1]< -135)break
     }
-    if(LENGTH-d<558)c.lineTo(...projection(LENGTH))
+    if(LENGTH-d<558){
+      const p=projection(LENGTH)
+      pts.push([LENGTH,p[0],p[1]])
+      c.lineTo(p[0],p[1])
+    }
     c.lineWidth=4.73;c.strokeStyle=gold;c.stroke()
     c.lineWidth=1.98;c.strokeStyle='#ffdf86';c.stroke()
+    // Color upcoming bends by corner speed relative to live tyre grip:
+    // amber when approaching limit, coral-red when current speed is too high.
+    const speed=Math.abs(s.vel)
+    if(speed>14&&pts.length>1){
+      const avail=Math.max(7,s.gripMax||12)
+      const v2=speed*speed
+      c.lineWidth=5.4
+      for(let i=1;i<pts.length;i++){
+        const load=v2*Math.abs(curve(pts[i][0]))/avail
+        if(load<.72)continue
+        c.beginPath()
+        c.moveTo(pts[i-1][1],pts[i-1][2])
+        c.lineTo(pts[i][1],pts[i][2])
+        c.strokeStyle=load>=.96?'#ff4c36':'#ff9c28'
+        c.stroke()
+      }
+    }
     for(const t of s.nearby){
       if(!t.active||Math.abs(t.d-d)>564)continue
       const [x,y]=projection(t.d,t.l)
